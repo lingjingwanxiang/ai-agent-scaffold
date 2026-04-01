@@ -53,6 +53,10 @@
 | `make lint` | 运行 linter |
 | `make test` | 运行测试 |
 | `make validate` | 完整验证（gen-agent-configs + validate-tasks） |
+| `make plan` | 从系统规格自动生成开发计划 |
+| `make approve-plan` | 批准所有生成的 task contracts |
+| `make approve TASK=xxx` | 批准单个 task |
+| `make plan-status` | 查看规划状态 |
 | `make start` | 启动 tmux 工作环境 |
 | `make start-daemon` | 后台启动 agent |
 

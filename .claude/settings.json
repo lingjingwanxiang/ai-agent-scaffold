@@ -23,6 +23,11 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/guard-decisions.sh",
             "statusMessage": "Checking experience library protection..."
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/guard-spec-dir.sh",
+            "statusMessage": "Checking spec directory protection..."
           }
         ]
       }
