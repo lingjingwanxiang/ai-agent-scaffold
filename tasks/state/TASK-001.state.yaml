@@ -12,3 +12,8 @@ last_acceptance_run:
   command_ids: []
   timestamp: null
 artifacts: []
+memory_draft:
+  decisions: []
+  pitfalls: []
+  new_patterns: []
+  dependencies_discovered: []

@@ -9,6 +9,12 @@ if [ -z "$FILE_PATH" ]; then
   exit 0
 fi
 
+# Normalize: strip leading ./ and absolute project dir prefix
+FILE_PATH="${FILE_PATH#./}"
+if [ -n "$CLAUDE_PROJECT_DIR" ]; then
+  FILE_PATH="${FILE_PATH#$CLAUDE_PROJECT_DIR/}"
+fi
+
 # .decisions/ 下的 principles, constraints, guardrails 受保护
 if echo "$FILE_PATH" | grep -qE '^\.decisions/(principles|constraints|guardrails)/'; then
   echo '{

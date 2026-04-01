@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""在 CI 通过或 task 完成时采集质量快照"""
+"""在 CI 通过或 task 完成时采集质量快照
+
+Usage:
+    python scripts/collect_metrics.py          # 轻量模式（仅文件统计）
+    python scripts/collect_metrics.py --full   # 完整模式（含 lint + coverage，用于 CI）
+"""
 
 import yaml
 import subprocess
 import os
 import re
+import sys
+import fcntl
 import datetime
 from pathlib import Path
 
@@ -29,56 +36,65 @@ def count_loc():
 
 
 def count_lint_warnings():
-    """运行 lint 并统计警告数"""
+    """运行 lint 并统计警告数（仅 --full 模式）"""
     try:
         result = subprocess.run(
             ["make", "lint"], capture_output=True, text=True, timeout=60
         )
-        # 粗略统计输出中的 warning 行数
         return result.stdout.count("warning") + result.stderr.count("warning")
     except Exception:
-        return -1  # 无法运行
+        return -1
 
 
 def get_coverage():
-    """获取测试覆盖率"""
+    """获取测试覆盖率（仅 --full 模式）"""
     try:
         result = subprocess.run(
             ["make", "test-coverage"], capture_output=True, text=True, timeout=120
         )
-        # 从输出中提取覆盖率百分比
         match = re.search(r'(\d+)%', result.stdout + result.stderr)
         return int(match.group(1)) if match else -1
     except Exception:
         return -1
 
 
-def collect():
+def collect(full=False):
     snapshot = {
         "date": datetime.datetime.now().isoformat(),
         "task_id": os.environ.get("CURRENT_TASK_ID", "unknown"),
         "test_count": count_tests(),
-        "test_coverage_pct": get_coverage(),
-        "lint_warnings": count_lint_warnings(),
         "lines_of_code": count_loc(),
     }
 
+    if full:
+        snapshot["test_coverage_pct"] = get_coverage()
+        snapshot["lint_warnings"] = count_lint_warnings()
+
     trend_file = Path("metrics/quality-trend.yaml")
     trend_file.parent.mkdir(exist_ok=True)
+    lock_file = Path("metrics/.quality-trend.lock")
 
-    if trend_file.exists():
-        trend = yaml.safe_load(trend_file.read_text()) or {}
-    else:
-        trend = {}
+    with open(lock_file, "w") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        try:
+            if trend_file.exists():
+                trend = yaml.safe_load(trend_file.read_text()) or {}
+            else:
+                trend = {}
 
-    snapshots = trend.get("snapshots", [])
-    snapshots.append(snapshot)
-    trend["snapshots"] = snapshots
+            snapshots = trend.get("snapshots", [])
+            snapshots.append(snapshot)
+            trend["snapshots"] = snapshots
 
-    trend_file.write_text(yaml.dump(trend, allow_unicode=True, default_flow_style=False))
+            trend_file.write_text(yaml.dump(trend, allow_unicode=True, default_flow_style=False))
+        finally:
+            fcntl.flock(lf, fcntl.LOCK_UN)
+
     return snapshot
 
 
 if __name__ == "__main__":
-    s = collect()
-    print(f"度量采集完成: {s['test_count']} tests, {s['lines_of_code']} LOC")
+    full = "--full" in sys.argv
+    s = collect(full=full)
+    mode = "full" if full else "light"
+    print(f"度量采集完成 ({mode}): {s['test_count']} tests, {s['lines_of_code']} LOC")

@@ -1,6 +1,7 @@
 ---
 name: check-progress
 description: 生成项目进度和质量报告
+tools: Read, Write, Bash, Glob, Grep
 ---
 
 # Check Progress

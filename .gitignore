@@ -6,6 +6,7 @@ __pycache__/
 *.key
 /tmp/
 .ruff_cache/
+metrics/.quality-trend.lock
 metrics/quality-trend.yaml
 metrics/estimation-history.yaml
 metrics/latest-report.md

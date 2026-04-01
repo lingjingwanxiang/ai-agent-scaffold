@@ -1,4 +1,4 @@
-.PHONY: gen-agent-configs validate-tasks check-task-scope check-ac-coverage check-patterns start start-daemon validate lint test aggregate-memory check-deps collect-metrics progress-report delivery release
+.PHONY: gen-agent-configs validate-tasks check-task-scope check-ac-coverage check-patterns start start-daemon validate lint test test-coverage aggregate-memory check-deps collect-metrics progress-report delivery release
 
 PROJECT ?= $(shell basename $(CURDIR))
 TASK ?=
@@ -40,6 +40,9 @@ test:
 	else \
 		echo "No tests found. Skipping."; \
 	fi
+
+test-coverage:
+	@echo "No project-specific coverage tool configured. Override this target in your project."
 
 lint-changed:
 	@echo "No project-specific linter configured. Override this target in your project."

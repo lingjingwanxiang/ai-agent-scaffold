@@ -44,8 +44,8 @@ def main():
         "actual_files": actual_files,
         "estimated_lines": est_lines,
         "actual_lines": actual_lines,
-        "ratio_files": round(actual_files / max(est_files, 1), 2),
-        "ratio_lines": round(actual_lines / max(est_lines, 1), 2),
+        "ratio_files": round(actual_files / est_files, 2) if est_files > 0 else None,
+        "ratio_lines": round(actual_lines / est_lines, 2) if est_lines > 0 else None,
     }
 
     history_file = Path("metrics/estimation-history.yaml")
@@ -59,7 +59,9 @@ def main():
     history.append(record)
     history_file.write_text(yaml.dump(history, allow_unicode=True, default_flow_style=False))
 
-    print(f"估算偏差: files {record['ratio_files']}x, lines {record['ratio_lines']}x")
+    rf = f"{record['ratio_files']}x" if record['ratio_files'] is not None else "N/A (未估算)"
+    rl = f"{record['ratio_lines']}x" if record['ratio_lines'] is not None else "N/A (未估算)"
+    print(f"估算偏差: files {rf}, lines {rl}")
 
 
 if __name__ == "__main__":

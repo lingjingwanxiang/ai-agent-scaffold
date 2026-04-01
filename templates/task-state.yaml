@@ -12,3 +12,9 @@ last_acceptance_run:
   command_ids: []
   timestamp: null
 artifacts: []
+# 增量记忆草稿（完成时自动格式化为 context/memory/TASK-xxx.memory.yaml）
+memory_draft:
+  decisions: []           # [{what: "...", why: "..."}]
+  pitfalls: []            # [{issue: "...", fix: "...", affect: "..."}]
+  new_patterns: []        # [{pattern: "...", example: "...", files: [...]}]
+  dependencies_discovered: []  # [{from: "TASK-xxx", needs: "...", note: "..."}]

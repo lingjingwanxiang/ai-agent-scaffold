@@ -16,7 +16,8 @@ skills:
 1. 读取指定的 task contract (`tasks/TASK-xxx.yaml`)
 2. 确认 `approval_status: approved`，如果是 `draft` 则拒绝执行
 3. 读取项目记忆:
-   - 运行 `python scripts/aggregate_memory.py 10`
+   - 运行 `python scripts/aggregate_memory.py --compact --related-to TASK-{id}`
+   - 如果无相关依赖，回退: `python scripts/aggregate_memory.py --compact 3`
    - 了解项目当前状态和已做的技术决策
    - 已有的 decisions 不要推翻（除非 contract 明确要求）
    - 已有的 pitfalls 不要重踩

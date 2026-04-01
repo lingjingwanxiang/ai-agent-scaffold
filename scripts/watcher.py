@@ -188,7 +188,7 @@ def find_next_task(project_dir: str) -> tuple[str, str] | None:
     return None
 
 
-def handle_chain_next(pane: str, project_dir: str, repo: str) -> State:
+def handle_chain_next(pane: str, project_dir: str, repo: str, quality_warning: str = "") -> State:
     """Chain to next task. Returns new state."""
     result = find_next_task(project_dir)
     if result is None:
@@ -222,8 +222,11 @@ def handle_chain_next(pane: str, project_dir: str, repo: str) -> State:
         check=False,
     )
 
-    # Send execution instruction
-    prompt = f"使用 /implement-task 执行 {task_id}。读取 task contract，严格按照 scope 和 AC 实现。"
+    # Send execution instruction (with quality warning if any)
+    prompt = ""
+    if quality_warning:
+        prompt += quality_warning + "\n\n---\n\n"
+    prompt += f"使用 /implement-task 执行 {task_id}。读取 task contract，严格按照 scope 和 AC 实现。"
     send_to_claude(pane, prompt, task_id)
 
     # Webhook
@@ -380,14 +383,12 @@ def main():
                     if run["conclusion"] == "success":
                         log(f"✅ Workflow passed: {run['name']}")
                         retry_count = 0
-                        # 质量趋势预警
-                        quality_warning = check_quality_trend(project_dir)
+                        # 质量趋势预警（合并到 chain prompt 中，避免时序问题）
+                        quality_warning = check_quality_trend(project_dir) or ""
                         if quality_warning:
-                            log("Quality trend warning detected")
-                            send_to_claude(args.claude_pane, quality_warning, task_id)
-                            time.sleep(5)
+                            log("Quality trend warning detected, will inject into chain prompt")
                         if args.chain_mode:
-                            state = handle_chain_next(args.claude_pane, project_dir, args.repo)
+                            state = handle_chain_next(args.claude_pane, project_dir, args.repo, quality_warning)
                         elif args.once:
                             break
                     elif run["conclusion"] == "failure":

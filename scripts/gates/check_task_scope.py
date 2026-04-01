@@ -61,8 +61,13 @@ def main():
     allowed_paths = scope.get("allowed_paths", [])
     forbidden_paths = scope.get("forbidden_paths", [])
 
-    # Implicit allowed: state file for this task
+    # Implicit global whitelist: state file and memory file for this task
     state_pattern = f"tasks/state/{task_id}.state.yaml"
+    global_allowed = [
+        state_pattern,
+        f"context/memory/{task_id}.memory.yaml",
+        "progress.md",
+    ]
 
     changed_files = get_changed_files(args.base_ref, args.head_ref)
     violations = []
@@ -81,8 +86,8 @@ def main():
             revert_files.append(f)
             continue
 
-        # Check implicit allowed (state file)
-        if f == state_pattern:
+        # Check implicit global whitelist (state, memory, progress)
+        if f in global_allowed:
             continue
 
         # Check allowed paths

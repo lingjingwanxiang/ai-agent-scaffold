@@ -94,7 +94,7 @@ jobs:
       # --- P2: Collect Metrics ---
       - name: "P2: Collect Metrics"
         if: success()
-        run: python scripts/collect_metrics.py
+        run: python scripts/collect_metrics.py --full
         continue-on-error: true
 
       - name: "P2: Record Estimation"
