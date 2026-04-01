@@ -1,0 +1,14 @@
+version: 1
+task_id: TASK-XXX
+status: todo                     # todo | in-progress | blocked | done
+assigned_to: null
+started_at: null
+finished_at: null
+completed_criteria: []
+blocked_criteria: []
+notes: []
+last_acceptance_run:
+  ok: false
+  command_ids: []
+  timestamp: null
+artifacts: []

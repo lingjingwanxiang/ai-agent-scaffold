@@ -1,0 +1,63 @@
+version: 1
+task_id: TASK-001
+title: "示例任务 — 验证脚手架可用性"
+approval_status: approved
+owner: "@human"
+type: infra
+
+objective: |
+  验证 ai-agent-scaffold 的核心功能可用：
+  1. make validate 通过
+  2. Hook 脚本正常运行
+  3. Gate 脚本正常运行
+
+spec_ref: ""
+
+scope:
+  allowed_paths:
+    - "scripts/**"
+    - "tests/**"
+    - "progress.md"
+  forbidden_paths:
+    - "context/constitution.md"
+    - "tasks/TASK-*.yaml"
+
+context_files:
+  - context/constitution.md
+  - context/architecture.md
+
+interfaces:
+  depends_on: []
+  produces:
+    - "make validate 无错误输出"
+
+acceptance:
+  command_ids:
+    - test
+  criteria:
+    - id: AC-001
+      description: "make validate 命令成功执行，退出码为 0"
+      verify: manual
+    - id: AC-002
+      description: "guard-contract.sh 对 task contract 文件返回 deny"
+      verify: manual
+    - id: AC-003
+      description: "guard-generated.sh 对 CLAUDE.md 返回 deny"
+      verify: manual
+    - id: AC-004
+      description: "validate_task.py 对示例 task 校验通过"
+      verify: manual
+    - id: AC-005
+      description: "resolve_task.py 能从 branch name 解析出 TASK ID"
+      verify: manual
+
+non_goals:
+  - 不需要实际的业务代码实现
+  - 不需要部署到生产环境
+
+rollback: |
+  Revert PR 即可。
+
+estimated_size:
+  files: 0
+  lines: 0

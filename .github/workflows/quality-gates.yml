@@ -1,0 +1,104 @@
+name: Quality Gates
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+      - 'fix/**'
+      - 'chore/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Fetch base branch
+        run: git fetch origin main || true
+
+      # --- P0: Task binding ---
+      - name: "P0: Resolve task binding"
+        id: resolve
+        run: |
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          PR_BODY="${{ github.event.pull_request.body }}"
+          eval "$(python scripts/gates/resolve_task.py --pr-body "$PR_BODY" --branch-name "$BRANCH" --shell 2>/dev/null || true)"
+          echo "TASK_ID=${TASK_ID:-}" >> "$GITHUB_ENV"
+          echo "TASK_FILE=${TASK_FILE:-}" >> "$GITHUB_ENV"
+          echo "task_id=${TASK_ID:-}" >> "$GITHUB_OUTPUT"
+          echo "task_file=${TASK_FILE:-}" >> "$GITHUB_OUTPUT"
+
+      - name: "P0: Enforce task binding"
+        if: env.TASK_ID == '' && !contains(github.event.pull_request.labels.*.name, 'no-task')
+        run: |
+          echo "::warning::No TASK-xxx found in branch name or PR body. Add 'no-task' label to bypass."
+          # Soft warning, not failing for now
+          # exit 1
+
+      # --- P0: Forbidden patterns ---
+      - name: "P0: Forbidden patterns"
+        run: python scripts/gates/check_forbidden_patterns.py --diff-base origin/main
+
+      # --- P1: Task validation ---
+      - name: "P1: Task validation"
+        if: env.TASK_FILE != ''
+        run: python scripts/gates/validate_task.py --task-file "$TASK_FILE"
+
+      # --- P1: Scope boundary ---
+      - name: "P1: Scope boundary"
+        if: env.TASK_FILE != ''
+        run: python scripts/gates/check_task_scope.py --task-file "$TASK_FILE" --base-ref origin/main
+
+      # --- P1: AC coverage ---
+      - name: "P1: AC coverage"
+        if: env.TASK_ID != ''
+        run: python scripts/gates/check_ac_coverage.py --task "$TASK_ID"
+
+      # --- P1: Generated drift ---
+      - name: "P1: Generated drift"
+        run: |
+          python scripts/generate_agent_configs.py
+          if ! git diff --exit-code CLAUDE.md AGENTS.md 2>/dev/null; then
+            echo "::error::CLAUDE.md or AGENTS.md are out of sync. Run: make gen-agent-configs"
+            exit 1
+          fi
+
+      # --- P0: Lint ---
+      - name: "P0: Lint"
+        run: make lint || make lint-changed || echo "No linter configured"
+        continue-on-error: true
+
+      # --- P0: Test ---
+      - name: "P0: Test"
+        run: make test || echo "No tests configured"
+        continue-on-error: true
+
+      # --- Summary ---
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Quality Gates Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Gate | Status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|------|--------|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Task Binding | ${{ env.TASK_ID && '✅' || '⚠️ No task' }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Forbidden Patterns | ${{ steps.resolve.outcome }} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Task: ${{ env.TASK_ID || 'N/A' }} | File: ${{ env.TASK_FILE || 'N/A' }} |" >> "$GITHUB_STEP_SUMMARY"

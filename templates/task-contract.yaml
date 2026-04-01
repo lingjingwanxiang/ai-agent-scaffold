@@ -1,0 +1,40 @@
+version: 1
+task_id: TASK-XXX
+title: ""
+approval_status: draft           # draft | approved
+owner: "@human"
+type: backend                    # frontend | backend | infra | docs
+
+objective: |
+  描述任务目标。
+
+spec_ref: ""                     # 可选：docs/specs/SPEC-xxx.md#章节
+
+scope:
+  allowed_paths:
+    - "src/xxx/**"
+  forbidden_paths:
+    - "migrations/**"
+
+context_files: []
+
+interfaces:
+  depends_on: []
+  produces: []
+
+acceptance:
+  command_ids:
+    - test
+  criteria:
+    - id: AC-001
+      description: ""
+      verify: test:unit          # test:unit | test:e2e | screenshot | manual
+
+non_goals: []
+
+rollback: |
+  Revert PR 即可。
+
+estimated_size:
+  files: 0
+  lines: 0

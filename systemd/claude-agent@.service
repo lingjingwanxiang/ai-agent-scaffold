@@ -1,0 +1,17 @@
+[Unit]
+Description=Claude Agent for project %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=deploy
+WorkingDirectory=/home/deploy/projects/%i
+ExecStart=/home/deploy/projects/%i/scripts/start.sh %i --daemon
+ExecStop=/usr/bin/tmux kill-session -t %i
+Restart=on-failure
+RestartSec=60
+Environment=NOTIFY_WEBHOOK_URL=
+
+[Install]
+WantedBy=multi-user.target

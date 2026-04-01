@@ -1,0 +1,8 @@
+# 模块索引
+# 每个模块可以有独立的 CLAUDE.md / AGENTS.md（由 generate_agent_configs.py 生成）
+
+modules:
+  - name: example
+    path: src/example
+    rules_file: context/modules/example.md
+    description: 示例模块，展示模块规则文件的格式
