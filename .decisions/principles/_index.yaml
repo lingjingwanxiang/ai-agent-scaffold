@@ -1,0 +1,10 @@
+principles:
+  - id: P-001
+    name: 契约驱动
+    file: contract-driven.yaml
+    status: active
+
+  - id: P-002
+    name: AI前冲规则兜底
+    file: ai-with-fallback.yaml
+    status: active

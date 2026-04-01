@@ -15,6 +15,10 @@ if [ -f progress.md ]; then
     echo -e "\n---\nLast updated: $(date -u +%Y-%m-%dT%H:%M:%SZ) | Completed: ${DONE_COUNT}/${TOTAL_COUNT}" >> progress.md
   fi
 
+  # 采集质量度量
+  python3 scripts/collect_metrics.py 2>/dev/null || true
+  git add metrics/ 2>/dev/null || true
+
   # Commit and push
   git add progress.md && \
     git commit -m "chore: update progress" --no-verify && \

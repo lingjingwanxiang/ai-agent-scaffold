@@ -15,9 +15,18 @@ skills:
 
 1. 读取指定的 task contract (`tasks/TASK-xxx.yaml`)
 2. 确认 `approval_status: approved`，如果是 `draft` 则拒绝执行
-3. 读取 `context_files` 中列出的所有文件
-4. 更新 state 文件：`status: in-progress`，`started_at: <ISO时间>`
-5. 读取 `scope.allowed_paths` 和 `scope.forbidden_paths`
+3. 读取项目记忆:
+   - 运行 `python scripts/aggregate_memory.py 10`
+   - 了解项目当前状态和已做的技术决策
+   - 已有的 decisions 不要推翻（除非 contract 明确要求）
+   - 已有的 pitfalls 不要重踩
+4. 检查依赖:
+   - 如果 contract 有 `interfaces.depends_on`
+   - 运行 `python scripts/gates/check_task_deps.py tasks/TASK-{id}.yaml`
+   - 依赖未完成则更新 state 为 blocked 并停止
+5. 读取 `context_files` 中列出的所有文件
+6. 更新 state 文件：`status: in-progress`，`started_at: <ISO时间>`
+7. 读取 `scope.allowed_paths` 和 `scope.forbidden_paths`
 
 ## 执行流程
 

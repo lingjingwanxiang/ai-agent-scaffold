@@ -1,0 +1,20 @@
+id: ADR-001
+title: 项目记忆按 task 拆分独立文件
+status: accepted
+date: 2026-04-01
+
+context: >
+  Agent 并行执行或人机协作时，多个写入者同时 append 单个 memory.yaml 会产生冲突。
+
+decision: >
+  每个 task 完成后写入独立文件 context/memory/TASK-xxx.memory.yaml。
+  需要全局视图时通过 aggregate_memory.py 聚合。
+
+consequences:
+  positive:
+    - 天然避免并发写冲突
+    - 可按 task 追溯决策历史
+    - 与现有 task state 一个文件的模式一致
+  negative:
+    - 需要聚合脚本才能看全局
+    - 文件数量会随 task 增长

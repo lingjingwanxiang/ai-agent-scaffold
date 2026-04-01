@@ -91,6 +91,25 @@ jobs:
         run: make test || echo "No tests configured"
         continue-on-error: true
 
+      # --- P2: Collect Metrics ---
+      - name: "P2: Collect Metrics"
+        if: success()
+        run: python scripts/collect_metrics.py
+        continue-on-error: true
+
+      - name: "P2: Record Estimation"
+        if: success() && env.TASK_FILE != ''
+        run: python scripts/gates/record_estimation.py ${{ env.TASK_FILE }}
+        continue-on-error: true
+
+      - name: "Commit Metrics"
+        if: success()
+        run: |
+          git add metrics/ context/memory/ 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "chore: update metrics" --no-verify
+          git push origin HEAD || true
+        continue-on-error: true
+
       # --- Summary ---
       - name: Summary
         if: always()

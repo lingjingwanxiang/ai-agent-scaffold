@@ -278,6 +278,50 @@ def notify_webhook(event: str, message: str):
         pass
 
 
+def check_quality_trend(project_dir: str) -> str | None:
+    """检查质量趋势，返回预警信息或 None"""
+    trend_file = os.path.join(project_dir, "metrics", "quality-trend.yaml")
+    if not os.path.exists(trend_file):
+        return None
+
+    with open(trend_file) as f:
+        trend = yaml.safe_load(f) or {}
+    snapshots = trend.get("snapshots", [])
+
+    if len(snapshots) < 3:
+        return None
+
+    recent = snapshots[-3:]
+    warnings = []
+
+    # 覆盖率连续下降
+    covs = [s.get("test_coverage_pct", -1) for s in recent]
+    covs = [c for c in covs if c >= 0]
+    if len(covs) >= 3 and covs[0] > covs[1] > covs[2]:
+        warnings.append(f"测试覆盖率连续下降: {covs[0]}% → {covs[2]}%")
+
+    # Lint 警告连续增加
+    lints = [s.get("lint_warnings", -1) for s in recent]
+    lints = [l_val for l_val in lints if l_val >= 0]
+    if len(lints) >= 3 and lints[0] < lints[1] < lints[2]:
+        warnings.append(f"Lint 警告连续增加: {lints[0]} → {lints[2]}")
+
+    # 代码增长但测试没跟上
+    if len(recent) >= 2:
+        loc_r = recent[-1].get("lines_of_code", 1) / max(recent[0].get("lines_of_code", 1), 1)
+        test_r = recent[-1].get("test_count", 1) / max(recent[0].get("test_count", 1), 1)
+        if loc_r > 1.3 and test_r < 1.1:
+            warnings.append(f"代码增长 {loc_r:.1f}x 但测试只增长 {test_r:.1f}x")
+
+    if warnings:
+        prompt = "质量预警，请在继续新 task 前先修复：\n\n"
+        prompt += "\n".join(f"- {w}" for w in warnings)
+        prompt += "\n\n建议：补充测试用例、修复 lint 警告，然后运行 make test && make lint 确认。"
+        return prompt
+
+    return None
+
+
 def mark_needs_human(repo: str, task_id: str, reason: str, project_dir: str):
     """Mark task as needing human intervention."""
     log(f"NEEDS HUMAN: {task_id} — {reason}")
@@ -336,6 +380,12 @@ def main():
                     if run["conclusion"] == "success":
                         log(f"✅ Workflow passed: {run['name']}")
                         retry_count = 0
+                        # 质量趋势预警
+                        quality_warning = check_quality_trend(project_dir)
+                        if quality_warning:
+                            log("Quality trend warning detected")
+                            send_to_claude(args.claude_pane, quality_warning, task_id)
+                            time.sleep(5)
                         if args.chain_mode:
                             state = handle_chain_next(args.claude_pane, project_dir, args.repo)
                         elif args.once:

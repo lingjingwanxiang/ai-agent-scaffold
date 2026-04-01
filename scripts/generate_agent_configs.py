@@ -116,6 +116,58 @@ def generate_module_configs(constitution: str):
         print(f"  {status_c} {path}/CLAUDE.md  {status_a} {path}/AGENTS.md  ({name})")
 
 
+def inject_decisions_and_packs(constitution_content):
+    """在 constitution 内容后追加经验内核和 Pack 约束"""
+    from pathlib import Path
+
+    extra_sections = []
+
+    # 经验内核
+    principles_index = Path(".decisions/principles/_index.yaml")
+    if principles_index.exists():
+        idx = yaml.safe_load(principles_index.read_text())
+        principles = idx.get("principles", [])
+        if principles:
+            lines = ["\n## 设计原则（自动注入，勿手动编辑）\n"]
+            for p in principles:
+                if p.get("status") == "active":
+                    pfile = Path(f".decisions/principles/{p['file']}")
+                    if pfile.exists():
+                        detail = yaml.safe_load(pfile.read_text())
+                        lines.append(f"- **{detail.get('name', p['name'])}**: {detail.get('statement', '').strip()}")
+            if len(lines) > 1:
+                extra_sections.append("\n".join(lines))
+
+    # 约束
+    constraints_dir = Path(".decisions/constraints")
+    if constraints_dir.exists():
+        constraint_files = sorted(constraints_dir.glob("*.yaml"))
+        if constraint_files:
+            lines = ["\n## 架构约束（自动注入，勿手动编辑）\n"]
+            for cf in constraint_files:
+                c = yaml.safe_load(cf.read_text())
+                lines.append(f"- **{c.get('name', cf.stem)}**: {c.get('statement', c.get('description', '')).strip()}")
+            extra_sections.append("\n".join(lines))
+
+    # 已选 Pack 的约束
+    project_file = Path(".project.yaml")
+    if project_file.exists():
+        project = yaml.safe_load(project_file.read_text())
+        for pack in project.get("packs", []):
+            pack_id = pack["id"] if isinstance(pack, dict) else pack
+            pack_constraints = Path(f"packs/{pack_id}/constraints")
+            if pack_constraints.exists():
+                lines = [f"\n## {pack_id} Pack 约束（自动注入）\n"]
+                for cf in sorted(pack_constraints.glob("*.yaml")):
+                    c = yaml.safe_load(cf.read_text())
+                    lines.append(f"- {c.get('name', cf.stem)}: {c.get('statement', '').strip()}")
+                extra_sections.append("\n".join(lines))
+
+    if extra_sections:
+        return constitution_content + "\n\n---\n" + "\n".join(extra_sections)
+    return constitution_content
+
+
 def main():
     constitution_path = "context/constitution.md"
     if not os.path.exists(constitution_path):
@@ -123,6 +175,7 @@ def main():
         sys.exit(1)
 
     constitution = read_file(constitution_path)
+    constitution = inject_decisions_and_packs(constitution)
     print("Generating agent configs from context/constitution.md ...")
 
     generate_root_configs(constitution)

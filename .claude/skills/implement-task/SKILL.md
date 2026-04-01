@@ -35,6 +35,21 @@ description: 按照 task contract 实现一个开发任务
 - 更新 `progress.md`：标记 ✅
 - `git add . && git commit -m "feat(TASK-xxx): <title>" && git push origin HEAD`
 
+## 完成后：记录项目记忆
+
+所有 AC 通过且 acceptance command 成功后：
+
+1. 创建 `context/memory/TASK-{id}.memory.yaml`
+2. 填写以下字段：
+   - summary: 一句话概括做了什么（不超过 30 字）
+   - decisions: 本次做的技术决策（选了什么、为什么），只记关键的，不记琐碎的
+   - pitfalls: 踩的坑（环境/兼容/踩雷的库），包含 issue 和 fix
+   - new_patterns: 建立的新模式（如果有），包含 pattern 描述和相关文件
+   - dependencies_discovered: 发现的任务间依赖（如果有）
+   - key_files: created 和 modified 的关键文件列表
+3. 如果没有 decisions/pitfalls/new_patterns，对应字段写空列表 []
+4. git add context/memory/ && git commit
+
 ## 约束
 - 只修改 `scope.allowed_paths` 内的文件
 - 不修改 task contract

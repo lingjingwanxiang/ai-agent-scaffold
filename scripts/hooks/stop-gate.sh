@@ -43,6 +43,32 @@ if [ -n "${CURRENT_TASK_ID:-}" ]; then
   fi
 fi
 
+# --- Phase-aware checks ---
+if [ -f ".project.yaml" ]; then
+  PHASE=$(python3 -c "
+import yaml
+p = yaml.safe_load(open('.project.yaml'))
+print(p.get('phase', 'development'))
+" 2>/dev/null || echo "development")
+
+  case "$PHASE" in
+    maintenance)
+      # 维护期：跑全量回归
+      if [ -f "scripts/generate_regression_index.py" ]; then
+        REGR=$(make regression 2>&1) || FAILURES="${FAILURES}\n--- Regression ---\n${REGR}"
+      fi
+      ;;
+
+    stabilization)
+      # 稳定期：禁止新增文件
+      NEW_FILES=$(git diff --name-only --diff-filter=A ${BASE_REF:-origin/main} 2>/dev/null | grep -v 'tasks/\|metrics/\|context/memory/' || true)
+      if [ -n "$NEW_FILES" ]; then
+        FAILURES="${FAILURES}\n--- Stabilization ---\n稳定期禁止新增源码文件:\n${NEW_FILES}"
+      fi
+      ;;
+  esac
+fi
+
 # --- Decision ---
 if [ -n "$FAILURES" ]; then
   printf '{"decision":"block","reason":"%s"}' "$(echo -e "$FAILURES" | sed 's/"/\\"/g' | tr '\n' ' ')"
